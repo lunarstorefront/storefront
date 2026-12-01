@@ -2,6 +2,7 @@
 
 use Lunar\Core\Models\Country;
 use Lunar\Core\Models\CustomerGroup;
+use Lunar\Core\Models\Location;
 use Lunar\Shipping\DataTransferObjects\PostcodeLookup;
 use Lunar\Shipping\Facades\Shipping;
 use Lunar\Shipping\Models\ShippingMethod;
@@ -53,4 +54,9 @@ it('keeps staff price changes on a second run', function () {
 
     expect($rate->prices()->count())->toBe(1)->and($rate->prices()->sole()->price)->toBe(795)
         ->and(ShippingZone::count())->toBe(4)->and(ShippingMethod::count())->toBe(3);
+});
+
+it('offers collection from the warehouse', function () {
+    expect(ShippingMethod::where('code', 'collection')->sole()->driver)->toBe('pickup')
+        ->and(Location::defaultPickup()?->handle)->toBe('warehouse');
 });

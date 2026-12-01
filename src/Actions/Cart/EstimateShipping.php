@@ -26,7 +26,7 @@ class EstimateShipping
 
         /** @var ShippingOptionValue|null $cheapest */
         $cheapest = ShippingManifest::getOptions($cart->calculate())
-            ->reject(fn (ShippingOptionValue $option): bool => $option->pickup)
+            ->reject(fn (ShippingOptionValue $option): bool => $option->isPickup())
             ->sortBy(fn (ShippingOptionValue $option): int => $option->getPrice()->value)
             ->first();
 

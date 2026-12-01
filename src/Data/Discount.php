@@ -12,7 +12,6 @@ class Discount extends Data
     public function __construct(
         public string $id,
         public string $name,
-        public string $coupon,
     ) {}
 
     public static function fromModel(DiscountModel $discount): self
@@ -20,7 +19,6 @@ class Discount extends Data
         return new self(
             id: $discount->public_id,
             name: $discount->name,
-            coupon: $discount->coupon,
         );
     }
 }

@@ -1,6 +1,5 @@
 <?php
 
-use Lunar\Core\Enums\SellingPolicy;
 use Lunar\Core\FieldTypes\Text;
 use Lunar\Core\Models\Channel;
 use Lunar\Core\Models\Currency;
@@ -306,14 +305,14 @@ test('it detects backorder availability', function () {
     $variantRed = ProductVariant::factory()
         ->for($product)
         ->for($taxClass)
-        ->create(['selling_policy' => SellingPolicy::InStock]);
+        ->create(['continue_selling' => false]);
     $variantRed->values()->attach($red);
 
     // Blue variant: always purchasable (backorder)
     $variantBlue = ProductVariant::factory()
         ->for($product)
         ->for($taxClass)
-        ->create(['selling_policy' => SellingPolicy::Always]);
+        ->create(['continue_selling' => true]);
     $variantBlue->values()->attach($blue);
 
     $product->productOptions()->attach($colorOption, ['position' => 1]);
@@ -357,4 +356,34 @@ test('it prices each permutation only when asked to', function () {
     expect($plain->pluck('price')->filter())->toBeEmpty()
         ->and($priced->map(fn ($permutation) => [$permutation->valueNames['Edition'], $permutation->price->exclTax])->all())
         ->toBe([['Standard', 799], ['Deluxe', 1299]]);
+});
+
+test('it counts incoming stock as backorder only when the variant sells against it', function () {
+    $taxClass = TaxClass::factory()->create();
+    $product = Product::factory()->for(ProductType::factory())->create();
+    $sizeOption = ProductOption::factory()->create(['name' => collect(['en' => new Text('Size')])]);
+
+    $variants = collect([
+        'Small' => ['sell_against_incoming' => true, 'stock_incoming' => 4],
+        'Medium' => ['sell_against_incoming' => false, 'stock_incoming' => 4],
+        'Large' => ['sell_against_incoming' => true, 'stock_incoming' => 0],
+    ])->map(function (array $selling, string $name) use ($product, $taxClass, $sizeOption) {
+        $value = ProductOptionValue::factory()->for($sizeOption, 'option')->create(['name' => collect(['en' => new Text($name)])]);
+        ProductVariant::factory()->for($product)->for($taxClass)
+            ->create(['continue_selling' => false, 'stock_available' => 0, ...$selling])
+            ->values()->attach($value);
+
+        return $value;
+    });
+
+    $product->productOptions()->attach($sizeOption, ['position' => 1]);
+
+    $permutations = (new GetProductOptionPermutations)->get((new GetProductOptions)->get($product), $product);
+    $backorderFor = fn (ProductOptionValue $value): bool => $permutations
+        ->first(fn ($p) => in_array($value->public_id, array_values($p->values), true))
+        ->backorder;
+
+    expect($backorderFor($variants['Small']))->toBeTrue()
+        ->and($backorderFor($variants['Medium']))->toBeFalse()
+        ->and($backorderFor($variants['Large']))->toBeFalse();
 });

@@ -1,6 +1,5 @@
 <?php
 
-use Lunar\Core\Enums\SellingPolicy;
 use Lunar\Core\Models\Cart;
 use Lunar\Core\Models\CartLine;
 use Lunar\Core\Models\Channel;
@@ -156,10 +155,10 @@ test('it ignores a request sku when validating a cart line', function () {
     $product = Product::factory()->for($this->productType)->create();
 
     $lineVariant = ProductVariant::factory()->for($product)->for($this->taxClass)->inStock(2)
-        ->create(['sku' => 'LINE', 'selling_policy' => SellingPolicy::InStock]);
+        ->create(['sku' => 'LINE', 'continue_selling' => false]);
 
     ProductVariant::factory()->for($product)->for($this->taxClass)->inStock(1000)
-        ->create(['sku' => 'DECOY', 'selling_policy' => SellingPolicy::InStock]);
+        ->create(['sku' => 'DECOY', 'continue_selling' => false]);
 
     $cart = Cart::factory()->create();
     $line = CartLine::factory()->create([
