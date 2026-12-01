@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Lunar\Core\Contracts\Actions\Carts\SetsShippingOption;
 use Lunar\Core\DataObjects\PriceValue;
 use Lunar\Core\DataTypes\ShippingOption;
 use Lunar\Core\Facades\CartSession;
@@ -21,6 +22,7 @@ use Lunar\Core\Models\TaxClass;
 use Lunar\Core\Models\TaxZone;
 use Lunar\Core\Modifiers\ShippingModifier;
 use Lunar\Core\Modifiers\ShippingModifiers;
+use Lunar\Storefront\Actions\Cart\SetCartFulfilment;
 use Lunar\Storefront\Data\Cart as CartData;
 use Lunar\Storefront\RouteRegistrar;
 
@@ -167,6 +169,27 @@ it('switches back to delivery, forgetting the location and leaving the collectio
     expect($cart->fulfilment_method)->toBe('shipping')
         ->and($cart->pickup_location_id)->toBeNull()
         ->and($cart->getShippingOption()?->getName())->toBe('Next day');
+});
+
+it('keeps the previous method and location when aligning the shipping option fails', function () {
+    $london = branch('london');
+    $cart = fulfilmentCart();
+
+    app()->bind(SetsShippingOption::class, fn () => new class implements SetsShippingOption
+    {
+        public function execute(Cart $cart, ShippingOption $shippingOption): void
+        {
+            throw new RuntimeException('Shipping option write failed.');
+        }
+    });
+
+    expect(fn () => app(SetCartFulfilment::class)->set($cart, 'pickup', $london))
+        ->toThrow(RuntimeException::class, 'Shipping option write failed.');
+
+    $cart->refresh();
+
+    expect($cart->fulfilment_method)->toBeNull()
+        ->and($cart->pickup_location_id)->toBeNull();
 });
 
 it('refuses a location customers cannot collect from', function () {

@@ -30,14 +30,16 @@ class SetCartFulfilment
     {
         $pickup = $method === Pickup::KEY;
 
-        DB::transaction(function () use ($cart, $method, $pickup, $location): void {
+        $cart = DB::transaction(function () use ($cart, $method, $pickup, $location): Cart {
             $cart->setFulfilmentMethod($method, refresh: false);
             $cart->setPickupLocation($pickup ? ($location ?? $this->onlyPickupLocation() ?? $this->storedPickupLocation($cart)) : null, refresh: false);
+
+            $cart = $cart->refresh()->loadMissing('lines.purchasable')->calculate();
+
+            $this->alignShippingOption($cart, requiresDelivery: (bool) $this->fulfilmentMethods->get($method)?->requiresDelivery());
+
+            return $cart;
         });
-
-        $cart = $cart->refresh()->loadMissing('lines.purchasable')->calculate();
-
-        $this->alignShippingOption($cart, requiresDelivery: (bool) $this->fulfilmentMethods->get($method)?->requiresDelivery());
 
         return $cart->refresh()->calculate(force: true);
     }
