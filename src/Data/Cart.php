@@ -4,6 +4,7 @@ namespace Lunar\Storefront\Data;
 
 use Illuminate\Support\Collection;
 use Lunar\Core\Models\Cart as CartModel;
+use Lunar\Core\Models\Location;
 use Lunar\Core\Models\ProductVariant;
 use Spatie\LaravelData\Data;
 use Spatie\LaravelData\Lazy;
@@ -33,6 +34,10 @@ class Cart extends Data
         public Lazy|CartAddress|null $billingAddress,
         public ?ShippingBreakdown $shippingBreakdown,
         public ?string $discountTotalFormatted = null,
+        /** The cart-wide fulfilment method key, such as `shipping` or `pickup`; null until one is chosen. */
+        public ?string $fulfilmentMethod = null,
+        /** Where the cart is collected from, when the customer has chosen. */
+        public Lazy|PickupLocation|null $pickupLocation = null,
     ) {}
 
     public static function fromModel(CartModel $cart): self
@@ -61,6 +66,8 @@ class Cart extends Data
                 ? ShippingBreakdown::fromValueObject($cart->shippingBreakdown)
                 : null,
             discountTotalFormatted: $cart->discountTotal->format(),
+            fulfilmentMethod: $cart->fulfilment_method,
+            pickupLocation: Lazy::whenLoaded('pickupLocation', $cart, fn () => $cart->pickupLocation instanceof Location ? PickupLocation::fromModel($cart->pickupLocation) : null),
         );
     }
 

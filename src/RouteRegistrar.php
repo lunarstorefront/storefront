@@ -6,10 +6,14 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Lunar\Core\Contracts\FulfilmentMethod;
 use Lunar\Core\Exceptions\Carts\CartException;
 use Lunar\Core\Facades\CartSession;
+use Lunar\Core\Manifests\FulfilmentMethodManifest;
 use Lunar\Core\Models\CartLine;
+use Lunar\Core\Models\Location;
 use Lunar\Core\Models\ProductVariant;
+use Lunar\Storefront\Actions\Cart\SetCartFulfilment;
 use Lunar\Storefront\Facades\Storefront;
 use Lunar\Storefront\Http\Controllers\Account\DestroyAddressController;
 use Lunar\Storefront\Http\Controllers\Account\StoreController;
@@ -153,6 +157,44 @@ class RouteRegistrar
 
             return back();
         })->middleware(['web'])->name('lunar.storefront.cart.discount.delete');
+
+        Route::put('cart/fulfilment', function (Request $request) {
+            $request->validate([
+                'fulfilment_method' => [
+                    'required',
+                    'string',
+                    Rule::in(app(FulfilmentMethodManifest::class)->all()
+                        ->filter(fn (FulfilmentMethod $method): bool => $method->isAvailable())
+                        ->keys()
+                        ->all()),
+                ],
+                'pickup_location' => [
+                    'nullable',
+                    'string',
+                    Rule::exists(Location::class, 'public_id')->where('accepts_pickup', true),
+                ],
+            ]);
+
+            $cart = CartSession::current();
+
+            if ($cart === null) {
+                return back();
+            }
+
+            $location = $request->filled('pickup_location')
+                ? Location::query()->where('public_id', $request->input('pickup_location'))->first()
+                : null;
+
+            try {
+                app(SetCartFulfilment::class)->set($cart, (string) $request->input('fulfilment_method'), $location);
+            } catch (CartException $e) {
+                throw ValidationException::withMessages([
+                    'fulfilment_method' => $e->errors()->first(),
+                ]);
+            }
+
+            return back();
+        })->middleware(['web'])->name('lunar.storefront.cart.fulfilment');
     }
 
     protected static function accountRoutes(): void
