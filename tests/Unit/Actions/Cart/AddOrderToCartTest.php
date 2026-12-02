@@ -1,6 +1,5 @@
 <?php
 
-use Lunar\Core\Enums\SellingPolicy;
 use Lunar\Core\Facades\CartSession;
 use Lunar\Core\Models\Cart;
 use Lunar\Core\Models\Channel;
@@ -52,7 +51,7 @@ function reorderVariant(int $stock = 10, int $price = 1000, array $attributes = 
         ->inStock($stock)
         ->create([
             'sku' => 'SKU-'.uniqid(),
-            'selling_policy' => SellingPolicy::InStock,
+            'continue_selling' => false,
             ...$attributes,
         ]);
 
@@ -178,7 +177,7 @@ test('it skips a product the customer group cannot buy', function () {
 });
 
 test('it adds an out of stock line that can be backordered', function () {
-    pastLine(reorderVariant(stock: 0, attributes: ['selling_policy' => SellingPolicy::Always]));
+    pastLine(reorderVariant(stock: 0, attributes: ['continue_selling' => true]));
 
     $result = reorder();
 

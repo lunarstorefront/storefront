@@ -1,6 +1,5 @@
 <?php
 
-use Lunar\Core\Enums\SellingPolicy;
 use Lunar\Core\Models\Language;
 use Lunar\Core\Models\Product;
 use Lunar\Core\Models\ProductType;
@@ -46,37 +45,29 @@ test('it leaves the stock fields out unless requested', function () {
 test('it reports a default variant with stock as in stock', function () {
     addVariant($this->product, $this->taxClass, [
         'stock_available' => 5,
-        'selling_policy' => SellingPolicy::InStock,
+        'continue_selling' => false,
     ]);
 
     expect(cardPayload($this->product)['availability'])->toBe('in_stock');
 });
 
-test('it reports a variant that can still be bought without stock as backorder', function (SellingPolicy $policy, int $backorder) {
-    addVariant($this->product, $this->taxClass, [
-        'stock_available' => 0,
-        'backorder' => $backorder,
-        'selling_policy' => $policy,
-    ]);
+test('it reports a variant that can still be bought without stock as backorder', function (array $selling) {
+    addVariant($this->product, $this->taxClass, ['stock_available' => 0, ...$selling]);
 
     expect(cardPayload($this->product)['availability'])->toBe('backorder');
 })->with([
-    'always sellable' => [SellingPolicy::Always, 0],
-    'backorder allowance' => [SellingPolicy::InStockOrOnBackorder, 3],
+    'always sellable' => [['continue_selling' => true]],
+    'sold against incoming stock' => [['continue_selling' => false, 'sell_against_incoming' => true, 'stock_incoming' => 3]],
 ]);
 
-test('it reports a variant that cannot be bought as out of stock', function (SellingPolicy $policy, int $backorder) {
-    addVariant($this->product, $this->taxClass, [
-        'stock_available' => 0,
-        'backorder' => $backorder,
-        'selling_policy' => $policy,
-    ]);
+test('it reports a variant that cannot be bought as out of stock', function (array $selling) {
+    addVariant($this->product, $this->taxClass, ['stock_available' => 0, ...$selling]);
 
     expect(cardPayload($this->product)['availability'])->toBe('out_of_stock');
 })->with([
-    // A backorder figure is ignored when the policy only sells stock on hand.
-    'in stock only' => [SellingPolicy::InStock, 3],
-    'no backorder allowance left' => [SellingPolicy::InStockOrOnBackorder, 0],
+    // Incoming stock only counts when the variant sells against it.
+    'in stock only' => [['continue_selling' => false, 'stock_incoming' => 3]],
+    'nothing incoming' => [['continue_selling' => false, 'sell_against_incoming' => true, 'stock_incoming' => 0]],
 ]);
 
 test('it reports a product without variants as out of stock', function () {

@@ -1,6 +1,5 @@
 <?php
 
-use Lunar\Core\Enums\SellingPolicy;
 use Lunar\Core\FieldTypes\Text;
 use Lunar\Core\Models\Discount;
 use Lunar\Core\Models\Language;
@@ -26,7 +25,7 @@ test('the variant DTO identifies a variant by its public id, as do its values', 
         ->for(Product::factory()->for(ProductType::factory()))
         ->for(TaxClass::factory())
         ->inStock(5)
-        ->create(['selling_policy' => SellingPolicy::InStock]);
+        ->create(['continue_selling' => false]);
     $variant->values()->attach($red);
 
     $data = ProductVariantData::fromModel($variant->fresh()->load('values'))->toArray();
@@ -48,7 +47,7 @@ test('the option DTO identifies an option and its values by their public ids', f
 });
 
 test('the discount DTO identifies a discount by its public id', function () {
-    $discount = Discount::factory()->create(['coupon' => 'SAVE10']);
+    $discount = Discount::factory()->create();
 
     expect(DiscountData::fromModel($discount)->id)->toBe($discount->public_id);
 });

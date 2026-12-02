@@ -1,7 +1,6 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-use Lunar\Core\Enums\SellingPolicy;
 use Lunar\Core\Enums\StepList;
 use Lunar\Core\Facades\CartSession;
 use Lunar\Core\Facades\Steps;
@@ -53,7 +52,7 @@ function cartWithLine(int $quantity, int $stock): CartLine
         ->inStock($stock)
         ->create([
             'sku' => 'LINE-'.uniqid(),
-            'selling_policy' => SellingPolicy::InStock,
+            'continue_selling' => false,
         ]);
 
     Price::factory()->create([

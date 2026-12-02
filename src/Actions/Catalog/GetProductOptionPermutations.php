@@ -4,7 +4,6 @@ namespace Lunar\Storefront\Actions\Catalog;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
-use Lunar\Core\Enums\SellingPolicy;
 use Lunar\Core\Models\Product;
 use Lunar\Core\Models\ProductOption;
 use Lunar\Core\Models\ProductOptionValue;
@@ -57,16 +56,13 @@ class GetProductOptionPermutations
                 stock: (int) $variantQuery->clone()->get()->sum(
                     fn (ProductVariant $variant) => $variant->getTotalInventory()
                 ),
-                // Purchasable beyond stock: unconstrained (Always) or with
-                // backorder allowance. The legacy `purchasable` column this
-                // used to read was replaced by `selling_policy` + `backorder`.
                 backorder: $variantQuery->clone()->where(
                     fn (Builder $query) => $query
-                        ->where('selling_policy', SellingPolicy::Always)
+                        ->where('continue_selling', true)
                         ->orWhere(
                             fn (Builder $query) => $query
-                                ->where('selling_policy', SellingPolicy::InStockOrOnBackorder)
-                                ->where('backorder', '>', 0)
+                                ->where('sell_against_incoming', true)
+                                ->where('stock_incoming', '>', 0)
                         )
                 )->exists(),
                 values: $values->mapWithKeys(

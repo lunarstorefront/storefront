@@ -1,36 +1,33 @@
 <?php
 
-use Lunar\Core\Enums\SellingPolicy;
 use Lunar\Core\Models\Product;
 use Lunar\Core\Models\ProductType;
 use Lunar\Core\Models\ProductVariant;
 use Lunar\Storefront\Actions\Catalog\GetProductStock;
 
-function productWithVariant(int $stock = 0, int $backorder = 0, string $policy = 'in_stock'): Product
+function productWithVariant(int $stock = 0, int $incoming = 0, string $policy = 'in_stock'): Product
 {
     $product = Product::factory()->for(ProductType::factory())->create();
 
     ProductVariant::factory()->for($product)->create([
         'stock_available' => $stock,
-        'backorder' => $backorder,
-        'selling_policy' => match ($policy) {
-            'backorder' => SellingPolicy::InStockOrOnBackorder,
-            'always' => SellingPolicy::Always,
-            default => SellingPolicy::InStock,
-        },
+        'stock_incoming' => $incoming,
+        'continue_selling' => $policy === 'always',
+        'sell_against_incoming' => $policy === 'incoming',
     ]);
 
     return $product->load('variants');
 }
 
-it('derives the stock state', function (int $stock, int $backorder, string $policy, string $state) {
-    $product = productWithVariant(stock: $stock, backorder: $backorder, policy: $policy);
+it('derives the stock state', function (int $stock, int $incoming, string $policy, string $state) {
+    $product = productWithVariant(stock: $stock, incoming: $incoming, policy: $policy);
 
     expect((new GetProductStock)->handle($product)->state)->toBe($state);
 })->with([
     'plenty' => [20, 0, 'in_stock', 'in_stock'],
     'few left' => [3, 0, 'in_stock', 'low_stock'],
-    'backorder allowed' => [0, 10, 'backorder', 'backorder'],
+    'sold against incoming' => [0, 10, 'incoming', 'backorder'],
+    'always sellable' => [0, 0, 'always', 'backorder'],
     'none' => [0, 0, 'in_stock', 'out_of_stock'],
 ]);
 
@@ -64,6 +61,7 @@ it('limits the quantity to the inventory unless it is unlimited or beyond the pr
 
     expect($action->handle(productWithVariant(stock: 7))->maxQuantity)->toBe(7)
         ->and($action->handle(productWithVariant(stock: 7, policy: 'always'))->maxQuantity)->toBeNull()
+        ->and($action->handle(productWithVariant(stock: 2, incoming: 5, policy: 'incoming'))->maxQuantity)->toBe(7)
         ->and($action->handle(productWithVariant(stock: 1500))->maxQuantity)->toBeNull();
 
     config(['storefront.stock.practical_limit' => 5]);
@@ -75,7 +73,7 @@ it('uses the given variant instead of the lowest id one', function () {
     $product = productWithVariant(stock: 0);
     $other = ProductVariant::factory()->for($product)->create([
         'stock_available' => 20,
-        'selling_policy' => SellingPolicy::InStock,
+        'continue_selling' => false,
     ]);
 
     $action = new GetProductStock;

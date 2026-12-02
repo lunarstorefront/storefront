@@ -27,7 +27,7 @@ final class SeedShipping
         $methods = [
             ['standard', 'Standard Delivery', 'flat-rate', ['Mainland' => 695, 'Highlands and Islands' => 2495]],
             ['next-day', 'Next Day Delivery', 'flat-rate', ['Mainland' => 1295]],
-            ['collection', 'Collection', 'collection', ['United Kingdom' => null]],
+            ['collection', 'Collection', 'pickup', ['United Kingdom' => null]],
         ];
 
         $groups = CustomerGroup::pluck('id');

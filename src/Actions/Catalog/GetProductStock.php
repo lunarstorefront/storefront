@@ -2,7 +2,7 @@
 
 namespace Lunar\Storefront\Actions\Catalog;
 
-use Lunar\Core\Enums\SellingPolicy;
+use Lunar\Core\Contracts\Actions\Products\ResolvesInventory;
 use Lunar\Core\Models\Product;
 use Lunar\Core\Models\ProductVariant;
 use Lunar\Storefront\Data\ProductStock;
@@ -66,12 +66,12 @@ final class GetProductStock
 
     private function maxQuantity(ProductVariant $variant): ?int
     {
-        if ($variant->selling_policy === SellingPolicy::Always) {
+        $inventory = app(ResolvesInventory::class)->execute($variant);
+
+        if ($inventory->unlimited) {
             return null;
         }
 
-        $total = $variant->getTotalInventory();
-
-        return $total > (int) config('storefront.stock.practical_limit', 999) ? null : max(0, $total);
+        return $inventory->available > (int) config('storefront.stock.practical_limit', 999) ? null : max(0, $inventory->available);
     }
 }

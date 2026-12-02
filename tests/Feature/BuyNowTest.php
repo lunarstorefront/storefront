@@ -2,7 +2,6 @@
 
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
-use Lunar\Core\Enums\SellingPolicy;
 use Lunar\Core\Exceptions\Carts\CartException;
 use Lunar\Core\Facades\CartSession;
 use Lunar\Core\Models\Cart;
@@ -57,7 +56,7 @@ function buyNowVariant(): ProductVariant
         ->for(Product::factory()->for(test()->productType))
         ->for(test()->taxClass)
         ->inStock(10)
-        ->create(['sku' => 'BN-'.uniqid(), 'selling_policy' => SellingPolicy::InStock]);
+        ->create(['sku' => 'BN-'.uniqid(), 'continue_selling' => false]);
 
     Price::factory()->create([
         'priceable_type' => $variant->getMorphClass(),
@@ -458,7 +457,7 @@ test('a buy now that fails validation leaves the basket in place', function () {
         ->for(Product::factory()->for(test()->productType))
         ->for(test()->taxClass)
         ->inStock(0)
-        ->create(['sku' => 'BN-OOS', 'selling_policy' => SellingPolicy::InStock]);
+        ->create(['sku' => 'BN-OOS', 'continue_selling' => false]);
     Price::factory()->create([
         'priceable_type' => $variant->getMorphClass(),
         'priceable_id' => $variant->id,

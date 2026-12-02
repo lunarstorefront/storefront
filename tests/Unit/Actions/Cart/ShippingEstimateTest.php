@@ -8,6 +8,7 @@ use Lunar\Core\Models\Channel;
 use Lunar\Core\Models\Country;
 use Lunar\Core\Models\Currency;
 use Lunar\Core\Models\CustomerGroup;
+use Lunar\Core\Models\Location;
 use Lunar\Core\Models\TaxClass;
 use Lunar\Core\Modifiers\ShippingModifier;
 use Lunar\Core\Modifiers\ShippingModifiers;
@@ -31,7 +32,7 @@ class EstimateTestShippingModifier extends ShippingModifier
             identifier: $identifier,
             price: new PriceValue($price, $currency),
             taxClass: $taxClass,
-            pickup: $pickup,
+            pickupLocation: $pickup ? Location::factory()->make() : null,
         );
 
         if (! str_starts_with((string) $cart->shippingAddress?->postcode, 'BT')) {

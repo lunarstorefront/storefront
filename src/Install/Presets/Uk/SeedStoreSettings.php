@@ -79,7 +79,7 @@ final class SeedStoreSettings
         ]);
         $this->createDefault(CustomerGroup::class, ['handle' => 'retail'], ['name' => 'Retail']);
         CustomerGroup::firstOrCreate(['handle' => 'trade'], ['name' => 'Trade', 'default' => false]);
-        $this->createDefault(Location::class, ['handle' => 'warehouse'], ['name' => 'Warehouse']);
+        $this->createDefault(Location::class, ['handle' => 'warehouse'], ['name' => 'Warehouse', 'accepts_pickup' => true]);
     }
 
     /**

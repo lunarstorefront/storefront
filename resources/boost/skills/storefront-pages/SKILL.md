@@ -26,12 +26,14 @@ Every `id` a DTO exposes for a Lunar record is that record's `public_id` (a ULID
 
 | Group | Routes (name — verb URI) |
 |---|---|
-| cart | `lunar.storefront.cart.lines` POST `cart/lines`; `lunar.storefront.cart.lines.quantity` PUT `cart/lines/{id}` (the line's public id); `lunar.storefront.cart.lines.delete` DELETE `cart/lines` (body `id`, the line's public id); `lunar.storefront.cart.discount` POST `carts/discount`; `lunar.storefront.cart.discount.delete` DELETE `carts/discount` |
+| cart | `lunar.storefront.cart.lines` POST `cart/lines`; `lunar.storefront.cart.lines.quantity` PUT `cart/lines/{id}` (the line's public id); `lunar.storefront.cart.lines.delete` DELETE `cart/lines` (body `id`, the line's public id); `lunar.storefront.cart.discount` POST `carts/discount`; `lunar.storefront.cart.discount.delete` DELETE `carts/discount`; `lunar.storefront.cart.fulfilment` PUT `cart/fulfilment` (body `fulfilment_method` such as `shipping` or `pickup`, optional `pickup_location`, a pickup location's public id) |
 | account | `storefront.account.addresses` POST `/account/addresses`; `storefront.account.address` PUT `/account/addresses/{id}` (auth) |
 | checkout (legacy, see below) | `checkout.success` GET `checkout/success`; `checkout.order-issue` GET `checkout/order-issue` |
 | currency | `storefront.currency` POST `/api/currency` |
 | suggestions | `storefront.query-suggestions` GET `api/query-suggestions` |
 | auth | `auth.codes` GET `/api/auth/codes` (auth) |
+
+`cart/fulfilment` sets how the whole cart is fulfilled through `Lunar\Storefront\Actions\Cart\SetCartFulfilment`, which calls Lunar's `setFulfilmentMethod()` and `setPickupLocation()` and keeps the stored shipping option in step (a pickup option for pickup, a courier option otherwise) once the cart has a delivery address. With one location that accepts pickup it is chosen for the customer; with several and none given the location stays unchosen. `Data\Cart` carries `fulfilmentMethod` and, when `pickupLocation` is loaded, a `Data\PickupLocation`. List the choices with `PickupLocation::collect(Location::query()->acceptsPickup()->get())`. Lunar keeps no coordinates on a location; store them in its `meta` under `latitude` and `longitude` and `PickupLocation` exposes them.
 
 The `checkout` group is legacy. Its routes read `session('checkout.order')`, which current `lunarphp/checkout` no longer sets, so they cannot find the order. Leave the group out and own your confirmation route; use `GetCompletedOrder` (below).
 
