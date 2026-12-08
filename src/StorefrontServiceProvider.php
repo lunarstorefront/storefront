@@ -70,8 +70,8 @@ class StorefrontServiceProvider extends ServiceProvider
         // Which Buy Now carts may still become an order once the shopper has
         // left the checkout: with lunarphp/checkout, those whose payment is
         // still processing (the order is created when it settles).
-        $this->app->bind(BuyNowCartGuard::class, fn () => class_exists(CheckoutSession::class)
-            ? new BuyNowCartInCheckoutPayment
+        $this->app->bind(BuyNowCartGuard::class, fn ($app) => class_exists(CheckoutSession::class)
+            ? $app->make(BuyNowCartInCheckoutPayment::class)
             : new BuyNowCartNotInUse);
 
         // Which carts are mid-payment, and so frozen against the cart routes

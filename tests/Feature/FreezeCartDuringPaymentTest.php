@@ -15,6 +15,8 @@ use Lunar\Core\Models\ProductVariant;
 use Lunar\Core\Models\Region;
 use Lunar\Core\Models\TaxClass;
 use Lunar\Core\Models\TaxZone;
+use Lunar\Storefront\Actions\Cart\BuyNowCartInCheckoutPayment;
+use Lunar\Storefront\Actions\Cart\CartNotInPayment;
 use Lunar\Storefront\Contracts\CartPaymentGuard;
 use Lunar\Storefront\RouteRegistrar;
 
@@ -186,4 +188,14 @@ test('it reports no cart in payment without a checkout to ask', function () {
     $line = freezeCartLine();
 
     expect(app(CartPaymentGuard::class)->inPayment($line->cart))->toBeFalse();
+});
+
+test('it keeps a buy now cart in use exactly while the cart payment guard says it is mid-payment', function () {
+    $cart = freezeCartLine()->cart;
+
+    paymentInProgressFor($cart);
+    expect(app(BuyNowCartInCheckoutPayment::class)->inUse($cart))->toBeTrue();
+
+    app()->instance(CartPaymentGuard::class, new CartNotInPayment);
+    expect(app(BuyNowCartInCheckoutPayment::class)->inUse($cart))->toBeFalse();
 });
