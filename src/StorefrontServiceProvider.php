@@ -23,10 +23,13 @@ use Lunar\Storefront\Actions\Cart\AssociateUserKeepingBuyNowApart;
 use Lunar\Storefront\Actions\Cart\BuyNow;
 use Lunar\Storefront\Actions\Cart\BuyNowCartInCheckoutPayment;
 use Lunar\Storefront\Actions\Cart\BuyNowCartNotInUse;
+use Lunar\Storefront\Actions\Cart\CartInCheckoutPayment;
+use Lunar\Storefront\Actions\Cart\CartNotInPayment;
 use Lunar\Storefront\Console\ConfigureMeilisearchQuerySuggestions;
 use Lunar\Storefront\Console\InstallCommand;
 use Lunar\Storefront\Contracts\BrandManager;
 use Lunar\Storefront\Contracts\BuyNowCartGuard;
+use Lunar\Storefront\Contracts\CartPaymentGuard;
 use Lunar\Storefront\Contracts\CollectionManager;
 use Lunar\Storefront\Contracts\PricingManager;
 use Lunar\Storefront\Contracts\ProductManager;
@@ -70,6 +73,13 @@ class StorefrontServiceProvider extends ServiceProvider
         $this->app->bind(BuyNowCartGuard::class, fn () => class_exists(CheckoutSession::class)
             ? new BuyNowCartInCheckoutPayment
             : new BuyNowCartNotInUse);
+
+        // Which carts are mid-payment, and so frozen against the cart routes
+        // (Http\Middleware\FreezeCartDuringPayment): with lunarphp/checkout,
+        // those whose checkout session is processing a payment.
+        $this->app->bind(CartPaymentGuard::class, fn () => class_exists(CheckoutSession::class)
+            ? new CartInCheckoutPayment
+            : new CartNotInPayment);
     }
 
     public function boot(): void

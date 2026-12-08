@@ -2,8 +2,6 @@
 
 namespace Lunar\Storefront\Actions\Cart;
 
-use Lunar\Checkout\Models\CheckoutSession;
-use Lunar\Checkout\States\CheckoutSession\PaymentProcessing;
 use Lunar\Core\Models\Cart;
 use Lunar\Storefront\Contracts\BuyNowCartGuard;
 
@@ -13,13 +11,10 @@ use Lunar\Storefront\Contracts\BuyNowCartGuard;
  * session is pinned to, so the cart must outlive a shopper who wanders off
  * while the payment is processing.
  */
-class BuyNowCartInCheckoutPayment implements BuyNowCartGuard
+class BuyNowCartInCheckoutPayment extends CartInCheckoutPayment implements BuyNowCartGuard
 {
     public function inUse(Cart $cart): bool
     {
-        return CheckoutSession::query() // @phpstan-ignore class.notFound
-            ->where('cart_reference', (string) $cart->id)
-            ->where('status', PaymentProcessing::$name) // @phpstan-ignore class.notFound
-            ->exists();
+        return $this->inPayment($cart);
     }
 }

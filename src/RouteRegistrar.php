@@ -22,6 +22,7 @@ use Lunar\Storefront\Http\Controllers\Checkout\OrderIssueController;
 use Lunar\Storefront\Http\Controllers\Checkout\SuccessController;
 use Lunar\Storefront\Http\Controllers\GetQuerySuggestionsController;
 use Lunar\Storefront\Http\Controllers\SetCurrencyController;
+use Lunar\Storefront\Http\Middleware\FreezeCartDuringPayment;
 use Lunar\Storefront\Rules\InStock;
 
 class RouteRegistrar
@@ -57,6 +58,14 @@ class RouteRegistrar
     }
 
     protected static function cartRoutes(): void
+    {
+        // Every cart route changes the cart, so none may run while its
+        // payment is in flight. `web` first: the guard reads the session.
+        Route::middleware(['web', FreezeCartDuringPayment::class])
+            ->group(static fn () => static::cartMutatingRoutes());
+    }
+
+    protected static function cartMutatingRoutes(): void
     {
         // {id} is the line's public id, the one the CartLine DTO exposes.
         Route::put('cart/lines/{id}', function (Request $request, string $id) {
